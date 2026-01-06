@@ -1,4 +1,4 @@
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 from peewee import *
 from flask_restful import Resource, Api, reqparse 
 
@@ -80,6 +80,48 @@ class CAR(Resource):
             })
         return jsonify(datas)
 
+# KELAS UNTUK UPDATE & DELETE 
+class SingleCar(Resource):
+    def put(self, id):
+        # Ambil data dari request
+        json_data = request.get_json(force=True)
+        
+        # Melakukan Update menggunakan Peewee ORM
+        try:
+            query = TBCarsWeb.update(
+                carname = json_data['carname'],
+                carbrand = json_data['carbrand'],
+                carmodel = json_data['carmodel'],
+                carprice = json_data['carprice'],
+                description = json_data['description']
+            ).where(TBCarsWeb.id == id)
+            query.execute()
+            return jsonify({'status': 'success', 'message': f'Car ID {id} updated'})
+        except Exception as e:
+            return jsonify({'status': 'error', 'message': str(e)})
+
+#KELAS UNTUK SEARCH
+class SearchCar(Resource):
+    def get(self, query):
+        # Mencari data yang mengandung kata kunci
+        rows = TBCarsWeb.select().where(
+            (TBCarsWeb.carname.contains(query)) | 
+            (TBCarsWeb.carbrand.contains(query))
+        )
+        datas = []
+        for row in rows:
+            datas.append({
+                'id': row.id,
+                'carname': row.carname,
+                'carbrand': row.carbrand,
+                'carmodel': row.carmodel,
+                'carprice': row.carprice,
+                'description': row.description
+            })
+        return jsonify(datas)
+
+api.add_resource(SingleCar, '/cars/<int:id>')        # Untuk Update
+api.add_resource(SearchCar, '/cars/search/<string:query>') # Untuk Search
 api.add_resource(CAR, '/cars/', endpoint="cars/")
 
 
